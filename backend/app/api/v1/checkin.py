@@ -35,13 +35,14 @@ from app.core.qr_token import (
 )
 from app.core.session_manager import get_session
 from app.core.business_day import get_business_day_start, get_night_shift_lookback_start
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.models.attendance import Attendance, AttendanceStatus, CheckStatus
 from app.models.device import DeviceBinding
 from app.core.events import publish_checkin_event
 from app.core.logging import logger
 from app.config import get_settings
 from app.api.deps import require_admin
+from fastapi import Header
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
@@ -696,6 +697,7 @@ async def check_in_or_out(
     db: AsyncSession = Depends(get_db),
     redis: Redis = Depends(get_redis),
     device_token: Optional[str] = Cookie(default=None, alias=DEVICE_COOKIE_NAME),
+    authorization: Optional[str] = Header(default=None),
 ):
     """
     Smart check-in / check-out endpoint.
@@ -766,11 +768,23 @@ async def check_in_or_out(
                 detail="Attendance session is closed.",
             )
 
-        # ── 4. Resolve employee via device binding or employee_id ─────────────
+        # ── 4. Resolve employee via JWT (mobile app) or device binding / employee_id (kiosk) ──
+        # If a valid JWT is supplied, extract the employee from it and ignore the client-supplied
+        # employee_id — prevents a mobile-app user from checking in as someone else (pentest F-016).
+        jwt_employee_id: Optional[str] = None
+        if authorization and authorization.startswith("Bearer "):
+            from app.core.security import decode_access_token
+            token_payload = decode_access_token(authorization[7:])
+            if token_payload and token_payload.get("sub"):
+                jwt_result = await db.execute(select(User).where(User.id == token_payload["sub"]))
+                jwt_user = jwt_result.scalar_one_or_none()
+                if jwt_user and jwt_user.is_active:
+                    jwt_employee_id = jwt_user.employee_id
+
         employee = await _resolve_employee(
             db=db,
             device_token=device_token,
-            employee_id=payload.employee_id,
+            employee_id=jwt_employee_id if jwt_employee_id else payload.employee_id,
         )
 
         if not employee:
@@ -785,7 +799,7 @@ async def check_in_or_out(
             employee=employee,
             device_token=device_token,
             fingerprint=payload.fingerprint,
-            employee_id_provided=bool(payload.employee_id),
+            authenticated=bool(jwt_employee_id),
         )
 
         # ── 6. Check existing attendance record for this session ──────────────
@@ -970,30 +984,46 @@ async def get_session_attendance(
     request: Request,
     session_id: str,
     db: AsyncSession = Depends(get_db),
+    authorization: Optional[str] = Header(default=None),
 ):
+    # The kiosk wall display calls this without a login, so anonymous callers get only what the
+    # live feed shows; hours, check-out times and work reports need an admin token (pentest F-017).
+    is_admin = False
+    if authorization and authorization.startswith("Bearer "):
+        from app.core.security import decode_access_token
+        token_payload = decode_access_token(authorization[7:])
+        if token_payload and token_payload.get("sub"):
+            caller_result = await db.execute(select(User).where(User.id == token_payload["sub"]))
+            caller = caller_result.scalar_one_or_none()
+            is_admin = bool(caller and caller.is_active and caller.role == UserRole.ADMIN)
+
     try:
         result = await db.execute(
             select(Attendance).where(Attendance.session_id == session_id)
         )
         records = result.scalars().all()
 
-        return {
-            "session_id": session_id,
-            "total": len(records),
-            "records": [
-                {
-                    "employee": r.employee.full_name if r.employee else "Unknown",
-                    "employee_id": r.employee.employee_id if r.employee else "Unknown",
-                    "status": r.status,
-                    "check_status": r.check_status,
-                    "checked_in_at": r.checked_in_at,
+        def row(r):
+            data = {
+                "employee": r.employee.full_name if r.employee else "Unknown",
+                "employee_id": r.employee.employee_id if r.employee else "Unknown",
+                "status": r.status,
+                "check_status": r.check_status,
+                "checked_in_at": r.checked_in_at,
+            }
+            if is_admin:
+                data.update({
                     "checked_out_at": r.checked_out_at,
                     "hours_clocked": r.hours_clocked,
                     "shift": r.shift,
                     "work_report": r.work_report,
-                }
-                for r in records
-            ],
+                })
+            return data
+
+        return {
+            "session_id": session_id,
+            "total": len(records),
+            "records": [row(r) for r in records],
         }
     except Exception as e:
         logger.error("get_session_attendance_failed", session_id=session_id, error=str(e))
@@ -1251,11 +1281,13 @@ async def _handle_device_binding(
     employee: User,
     device_token: Optional[str],
     fingerprint: Optional[str],
-    employee_id_provided: bool = False,
+    authenticated: bool = False,
 ) -> Optional[str]:
     """
-    Bind device to employee on first scan.
-    If employee_id was explicitly provided, allow rebinding the device to the new employee.
+    Bind device to employee on first scan. A bound device only ever checks in its own employee,
+    and an employee already bound elsewhere can't be claimed by another phone by typing their ID
+    (buddy punching, pentest F-018) — both need an admin device reset. A JWT login proves identity,
+    so it may bind a new device.
     Returns new device token if binding created, None if already bound.
     """
     if device_token:
@@ -1267,31 +1299,16 @@ async def _handle_device_binding(
         binding = result.scalar_one_or_none()
 
         if binding and binding.employee_id != employee.id:
-            if employee_id_provided:
-                # Employee ID was explicitly provided — rebind the device
-                logger.info(
-                    "device_rebound",
-                    device_token=device_token,
-                    old_employee_id=str(binding.employee_id),
-                    new_employee_id=str(employee.id),
-                )
-                binding.employee_id = employee.id
-                binding.last_seen_at = datetime.now(timezone.utc)
-                if fingerprint:
-                    binding.fingerprint = fingerprint
-                return None
-            else:
-                # No employee ID provided — device mismatch
-                logger.warning(
-                    "device_binding_mismatch",
-                    device_token=device_token,
-                    bound_to=str(binding.employee_id),
-                    attempted_by=str(employee.id),
-                )
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="This device is registered to a different employee.",
-                )
+            logger.warning(
+                "device_binding_mismatch",
+                device_token=device_token,
+                bound_to=str(binding.employee_id),
+                attempted_by=str(employee.id),
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This device is registered to a different employee. Ask an admin to reset it.",
+            )
         if binding:
             binding.last_seen_at = datetime.now(timezone.utc)
             if fingerprint:
@@ -1302,6 +1319,17 @@ async def _handle_device_binding(
             employee_id=employee.employee_id,
             device_token=device_token,
         )
+
+    if not authenticated:
+        other = await db.execute(
+            select(DeviceBinding).where(DeviceBinding.employee_id == employee.id).limit(1)
+        )
+        if other.scalar_one_or_none():
+            logger.warning("device_bind_refused_employee_bound_elsewhere", employee_id=employee.employee_id)
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This Employee ID is already registered to another device. Ask an admin to reset it.",
+            )
 
     # No cookie — create new binding
     new_token = str(uuid.uuid4())

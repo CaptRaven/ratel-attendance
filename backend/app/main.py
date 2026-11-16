@@ -96,6 +96,15 @@ async def get_static_manifest():
         content = f.read()
     return Response(content=content, media_type="application/json")
 
+@app.middleware("http")
+async def force_download_uploads(request, call_next):
+    # Uploaded files are applicant-controlled; never let a browser render them inline (pentest F-019).
+    response = await call_next(request)
+    if request.url.path.startswith("/static/uploads/"):
+        response.headers["Content-Disposition"] = "attachment"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 app.add_middleware(

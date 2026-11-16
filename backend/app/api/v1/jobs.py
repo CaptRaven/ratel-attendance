@@ -122,13 +122,28 @@ async def submit_job_application(
 
     saved_filename: Optional[str] = None
     if resume_file and resume_file.filename:
+        file_ext = os.path.splitext(resume_file.filename)[1].lower()
+        if file_ext not in {".pdf", ".doc", ".docx"}:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Only PDF and Word documents (.pdf, .doc, .docx) are accepted for resumes.",
+            )
+        content = await resume_file.read()
+        if len(content) > 10 * 1024 * 1024:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Resume must be 10 MB or smaller.")
+        # The extension is client-controlled, so the bytes must match it too (pentest F-019).
+        magic = {".pdf": (b"%PDF-",), ".doc": (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",), ".docx": (b"PK\x03\x04",)}
+        if not content.startswith(magic[file_ext]):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="The file content does not match a PDF or Word document.",
+            )
+
         upload_dir = "app/static/uploads/resumes"
         os.makedirs(upload_dir, exist_ok=True)
-        file_ext = os.path.splitext(resume_file.filename)[1]
         unique_name = f"{uuid.uuid4().hex}{file_ext}"
         saved_path = os.path.join(upload_dir, unique_name)
 
-        content = await resume_file.read()
         with open(saved_path, "wb") as f:
             f.write(content)
         saved_filename = unique_name
