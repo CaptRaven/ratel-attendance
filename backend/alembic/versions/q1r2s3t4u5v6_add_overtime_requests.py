@@ -17,7 +17,10 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.execute("CREATE TYPE overtimestatus AS ENUM ('pending', 'approved', 'rejected')")
+    op.execute("DO $$ BEGIN CREATE TYPE overtimestatus AS ENUM ('pending', 'approved', 'rejected'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;")
+
+    # Drop partial table from a failed previous attempt, if any
+    op.execute("DROP TABLE IF EXISTS overtime_requests")
 
     op.create_table(
         'overtime_requests',
