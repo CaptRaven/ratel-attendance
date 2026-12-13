@@ -55,9 +55,9 @@
     .logout-link:hover { color: #fff; }
     .pin-alert { font-size: 12px; background: var(--amber-bg); color: #92400e; border: 1px solid #fcd34d; border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
     .status-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 50px; }
-    .badge-pending  { background: var(--amber-bg); color: var(--amber); border: 1px solid #fcd34d; }
-    .badge-approved { background: var(--green-bg); color: var(--green); border: 1px solid #86efac; }
-    .badge-rejected { background: var(--red-bg);   color: var(--red);   border: 1px solid #fca5a5; }
+    .badge-pending  { background: var(--amber-bg); color: #92400e; border: 1px solid #fcd34d; }
+    .badge-approved { background: var(--green-bg); color: #14532d; border: 1px solid #86efac; }
+    .badge-rejected { background: var(--red-bg);   color: #991b1b; border: 1px solid #fca5a5; }
     .rejection-box { background: var(--red-bg); border: 1px solid #fca5a5; border-radius: 8px; padding: 10px 12px; margin-top: 8px; font-size: 13px; color: #7f1d1d; }
   </style>
 </head>
@@ -70,6 +70,7 @@
   <nav>
     <a href="/staff" class="active">Dashboard</a>
     <a href="/staff/attendance">Attendance</a>
+    <a href="/staff/overtime">Overtime</a>
     <a href="/staff/profile">Profile</a>
     {% if employee.is_department_head %}<a href="/staff/hod">Team Reports</a>{% endif %}
   </nav>
@@ -111,7 +112,7 @@
         </span>
         <div>
           <div style="font-size:14px;font-weight:700;color:#92400e;">How's the food today?</div>
-          <div style="font-size:12px;color:#a16207;">Your review is completely anonymous</div>
+          <div style="font-size:12px;color:#92400e;">Your review is completely anonymous</div>
         </div>
       </div>
 
@@ -126,7 +127,7 @@
         </div>
         <textarea id="fr-comment" placeholder="Any comments? (optional)" style="min-height:70px;margin-bottom:10px;"></textarea>
         <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;">
-          <button onclick="dismissReview()" style="background:none;border:none;font-size:12px;color:#a16207;cursor:pointer;text-decoration:underline;">Skip for today</button>
+          <button onclick="dismissReview()" style="background:none;border:none;font-size:12px;color:#92400e;cursor:pointer;text-decoration:underline;">Skip for today</button>
           <button class="btn btn-primary" id="fr-submit-btn" onclick="submitFoodReview()" style="background:#d97706;padding:9px 18px;" disabled>Submit Review</button>
         </div>
       </div>

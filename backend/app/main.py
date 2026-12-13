@@ -11,7 +11,7 @@ from slowapi.errors import RateLimitExceeded
 from app.config import get_settings
 from app.core.logging import setup_logging, logger
 from fastapi.templating import Jinja2Templates  
-from app.api.v1 import auth, employees, sessions, checkin, websocket, mobile, reports, department, analytics, jobs, staff, academy, media
+from app.api.v1 import auth, employees, sessions, checkin, websocket, mobile, reports, department, analytics, jobs, staff, academy, media, overtime
 from app.database import get_db
 from app.redis_client import get_redis
 
@@ -142,6 +142,7 @@ app.include_router(jobs.router, prefix="/api/v1")
 app.include_router(academy.router, prefix="/api/v1")
 app.include_router(media.router, prefix="/api/v1")
 app.include_router(staff.router)
+app.include_router(overtime.router)
 
 
 async def check_database_health(db: AsyncSession) -> bool:

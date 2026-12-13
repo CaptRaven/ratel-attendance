@@ -32,14 +32,14 @@
     .emp-meta { font-size: 12px; color: var(--text-soft); margin-top: 2px; }
     .report-body { font-size: 13px; color: var(--text); background: var(--bg); border-radius: 8px; padding: 10px 12px; line-height: 1.6; margin-bottom: 12px; }
     .action-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .btn-approve { padding: 7px 16px; border-radius: 8px; border: none; cursor: pointer; background: var(--green); color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
-    .btn-approve:hover { background: #15803d; }
+    .btn-approve { padding: 7px 16px; border-radius: 8px; border: none; cursor: pointer; background: #15803d; color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
+    .btn-approve:hover { background: #166534; }
     .btn-reject  { padding: 7px 16px; border-radius: 8px; border: 1.5px solid var(--red); cursor: pointer; background: transparent; color: var(--red); font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
     .btn-reject:hover  { background: var(--red-bg); }
     .status-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 50px; }
-    .rs-pending  { background: var(--amber-bg); color: var(--amber); border: 1px solid #fcd34d; }
-    .rs-approved { background: var(--green-bg); color: var(--green); border: 1px solid #86efac; }
-    .rs-rejected { background: var(--red-bg);   color: var(--red);   border: 1px solid #fca5a5; }
+    .rs-pending  { background: var(--amber-bg); color: #92400e; border: 1px solid #fcd34d; }
+    .rs-approved { background: var(--green-bg); color: #14532d; border: 1px solid #86efac; }
+    .rs-rejected { background: var(--red-bg);   color: #991b1b; border: 1px solid #fca5a5; }
     .reject-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); backdrop-filter: blur(4px); z-index: 100; align-items: center; justify-content: center; padding: 24px; }
     .reject-modal.open { display: flex; }
     .modal-box { background: var(--card); border-radius: 18px; padding: 28px; max-width: 460px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
@@ -67,6 +67,7 @@
   <nav>
     <a href="/staff">Dashboard</a>
     <a href="/staff/attendance">Attendance</a>
+    <a href="/staff/overtime">Overtime</a>
     <a href="/staff/profile">Profile</a>
     <a href="/staff/hod" class="active">Team Reports</a>
   </nav>

@@ -32,12 +32,12 @@
       --card-glow: 0 12px 32px rgba(15, 23, 42, 0.05);
       --panel-strong: #f1f5f9;
       --text-main: #0f172a;
-      --text-muted: #64748b;
-      --text-soft: #94a3b8;
+      --text-muted: #475569;
+      --text-soft: #475569;
       --primary: #4f46e5;
       --primary-hover: #4338ca;
       --accent: #0284c7;
-      --success: #059669;
+      --success: #047857;
       --success-soft: rgba(5, 150, 105, 0.1);
       --warning: #d97706;
       --warning-soft: rgba(217, 119, 6, 0.1);
@@ -90,7 +90,7 @@
       align-items: center;
       justify-content: center;
       padding: 8px 18px;
-      background: linear-gradient(135deg, #4f46e5, #0284c7);
+      background: linear-gradient(135deg, #4f46e5, #0369a1);
       border-radius: 14px;
       font-size: 14px;
       font-weight: 800;
@@ -216,7 +216,7 @@
     }
 
     .session-name {
-      color: #059669;
+      color: #047857;
       font-size: 15px;
       font-weight: 700;
     }
@@ -880,7 +880,7 @@
         <div class="timer-section">
           <div class="timer-row">
             <span class="timer-label">QR Token Refreshes In</span>
-            <span class="timer-value" id="timer-value" style="color:#059669">25s</span>
+            <span class="timer-value" id="timer-value" style="color:#047857">25s</span>
           </div>
           <div class="progress-bar">
             <div class="progress-fill" id="progress-fill" style="width:100%; background:#059669"></div>
@@ -1557,8 +1557,8 @@
 
     function updateTimerUI() {
       const pct = (timeLeft / TOKEN_TTL) * 100;
-      const color = timeLeft > 10 ? "#059669"
-        : timeLeft > 5 ? "#d97706" : "#dc2626";
+      const color = timeLeft > 10 ? "#047857"
+        : timeLeft > 5 ? "#b45309" : "#b91c1c";
       document.getElementById("timer-value").textContent = timeLeft + "s";
       document.getElementById("timer-value").style.color = color;
       document.getElementById("progress-fill").style.width = pct + "%";

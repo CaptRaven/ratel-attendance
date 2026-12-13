@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overtime — Ratel Staff</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f0f4ff; --card: #fff; --primary: #1e3a8a; --primary-hover: #1e40af;
+      --text: #0f172a; --text-soft: #475569; --border: #e2e8f0;
+      --green: #16a34a; --green-bg: #f0fdf4; --amber: #d97706; --amber-bg: #fffbeb;
+      --red: #dc2626; --red-bg: #fef2f2; --radius: 14px;
+    }
+    body { background: var(--bg); min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    header { background: var(--primary); color: #fff; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; }
+    .logo img { height: 30px; object-fit: contain; background: #fff; border-radius: 5px; padding: 2px 8px; }
+    .header-name { font-size: 14px; opacity: .85; }
+    nav { background: var(--card); border-bottom: 1px solid var(--border); display: flex; gap: 0; overflow-x: auto; }
+    nav a { padding: 13px 18px; font-size: 13px; font-weight: 600; color: var(--text-soft); text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }
+    nav a.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .page { max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+    .page-title { font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .page-sub { font-size: 13px; color: var(--text-soft); margin-bottom: 24px; }
+    .card { background: var(--card); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 6px rgba(0,0,0,.06); }
+    .card-title { font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--text-soft); margin-bottom: 16px; }
+    .form-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+    .form-row label { font-size: 12px; font-weight: 600; color: var(--text-soft); }
+    .form-row input, .form-row textarea {
+      width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px;
+      font-size: 14px; font-family: inherit; outline: none; color: var(--text);
+      background: #fff;
+    }
+    .form-row input:focus, .form-row textarea:focus { border-color: var(--primary); }
+    .form-row textarea { resize: vertical; min-height: 90px; }
+    .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .hours-preview { font-size: 13px; color: var(--text-soft); margin-top: 6px; min-height: 20px; }
+    .hours-preview strong { color: var(--primary); }
+    .btn { display: inline-block; padding: 11px 20px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; border: none; }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; text-align: center; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+    /* Status badges */
+    .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 50px; }
+    .badge-pending  { background: var(--amber-bg); color: #92400e; border: 1px solid #fcd34d; }
+    .badge-approved { background: var(--green-bg); color: #14532d; border: 1px solid #86efac; }
+    .badge-rejected { background: var(--red-bg);   color: #991b1b; border: 1px solid #fca5a5; }
+    /* History list */
+    .ot-item { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+    .ot-item-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .ot-date { font-size: 14px; font-weight: 700; color: var(--text); }
+    .ot-time { font-size: 12px; color: var(--text-soft); margin-top: 2px; }
+    .ot-reason { font-size: 13px; color: var(--text-soft); margin-top: 6px; line-height: 1.4; }
+    .rejection-box { background: var(--red-bg); border: 1px solid #fca5a5; border-radius: 7px; padding: 8px 10px; margin-top: 8px; font-size: 12px; color: #7f1d1d; }
+    .empty { text-align: center; padding: 40px 0; color: var(--text-soft); font-size: 13px; }
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 999; }
+    .toast.show { opacity: 1; }
+    .logout-link { font-size: 13px; color: rgba(255,255,255,.7); cursor: pointer; background: none; border: none; }
+    .logout-link:hover { color: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="logo"><img src="/ratel-logo.png" alt="Ratel" /></span>
+    <span class="header-name">{{ employee.full_name }}</span>
+    <button class="logout-link" onclick="doLogout()">Sign out</button>
+  </header>
+  <nav>
+    <a href="/staff">Dashboard</a>
+    <a href="/staff/attendance">Attendance</a>
+    <a href="/staff/overtime" class="active">Overtime</a>
+    <a href="/staff/profile">Profile</a>
+    {% if employee.is_department_head %}<a href="/staff/hod">Team Reports</a>{% endif %}
+  </nav>
+
+  <div class="page">
+    <div class="page-title">Overtime Requests</div>
+    <div class="page-sub">Submit a request for overtime worked today or in the past 7 days. Admin will review and approve.</div>
+
+    <!-- Request form -->
+    <div class="card">
+      <div class="card-title">New Request</div>
+
+      <div class="form-row">
+        <label for="ot-date">Date</label>
+        <input type="date" id="ot-date" max="" />
+      </div>
+
+      <div class="time-row">
+        <div class="form-row">
+          <label for="ot-start">Start Time</label>
+          <input type="time" id="ot-start" />
+        </div>
+        <div class="form-row">
+          <label for="ot-end">End Time</label>
+          <input type="time" id="ot-end" />
+        </div>
+      </div>
+
+      <div class="hours-preview" id="hours-preview"></div>
+
+      <div class="form-row" style="margin-top:14px;">
+        <label for="ot-reason">Reason <span style="font-weight:400;color:#64748b;">(min 10 chars)</span></label>
+        <textarea id="ot-reason" placeholder="Describe what you worked on during overtime…" maxlength="500"></textarea>
+      </div>
+
+      <button class="btn btn-primary" id="submit-btn" onclick="submitOvertime()" style="margin-top:4px;">
+        Submit Request
+      </button>
+    </div>
+
+    <!-- History -->
+    <div class="card">
+      <div class="card-title">My Requests</div>
+      <div id="history-list">
+        {% if overtime_requests %}
+          {% for r in overtime_requests %}
+          <div class="ot-item">
+            <div class="ot-item-top">
+              <div>
+                <div class="ot-date">{{ r.date.strftime("%a, %d %b %Y") }}</div>
+                <div class="ot-time">{{ r.start_time.strftime("%I:%M %p") }} – {{ r.end_time.strftime("%I:%M %p") }} &nbsp;·&nbsp; {{ r.hours }}h</div>
+              </div>
+              <span class="badge badge-{{ r.status.value }}">
+                {% if r.status.value == "approved" %}✓ Approved
+                {% elif r.status.value == "rejected" %}✗ Rejected
+                {% else %}⏳ Pending{% endif %}
+              </span>
+            </div>
+            <div class="ot-reason">{{ r.reason }}</div>
+            {% if r.status.value == "rejected" and r.rejection_reason %}
+            <div class="rejection-box"><strong>Reason:</strong> {{ r.rejection_reason }}</div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty">No overtime requests yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Set date constraints: today WAT as max, 7 days ago as min
+    (function() {
+      const now = new Date();
+      const watOffset = 60; // WAT = UTC+1
+      const watNow = new Date(now.getTime() + (watOffset + now.getTimezoneOffset()) * 60000);
+      const toISO = d => d.toISOString().slice(0, 10);
+      const today = toISO(watNow);
+      const weekAgo = toISO(new Date(watNow.getTime() - 7 * 86400000));
+      const inp = document.getElementById('ot-date');
+      inp.max = today;
+      inp.min = weekAgo;
+      inp.value = today;
+    })();
+
+    function calcHours() {
+      const s = document.getElementById('ot-start').value;
+      const e = document.getElementById('ot-end').value;
+      const preview = document.getElementById('hours-preview');
+      if (!s || !e) { preview.innerHTML = ''; return; }
+      const [sh, sm] = s.split(':').map(Number);
+      const [eh, em] = e.split(':').map(Number);
+      const mins = (eh * 60 + em) - (sh * 60 + sm);
+      if (mins <= 0) {
+        preview.innerHTML = '<span style="color:#991b1b">End time must be after start time.</span>';
+      } else {
+        const h = (mins / 60).toFixed(2);
+        preview.innerHTML = `<strong>${h} hours</strong> of overtime`;
+      }
+    }
+
+    document.getElementById('ot-start').addEventListener('input', calcHours);
+    document.getElementById('ot-end').addEventListener('input', calcHours);
+
+    async function submitOvertime() {
+      const dateVal  = document.getElementById('ot-date').value;
+      const startVal = document.getElementById('ot-start').value;
+      const endVal   = document.getElementById('ot-end').value;
+      const reason   = document.getElementById('ot-reason').value.trim();
+
+      if (!dateVal || !startVal || !endVal) { toast('Please fill in date and times.'); return; }
+      if (reason.length < 10) { toast('Reason must be at least 10 characters.'); return; }
+
+      const btn = document.getElementById('submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Submitting…';
+
+      try {
+        const res = await fetch('/api/v1/staff/overtime', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            date: dateVal,
+            start_time: startVal + ':00',
+            end_time:   endVal   + ':00',
+            reason,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          toast(`Request submitted — ${data.hours}h ✓`);
+          setTimeout(() => location.reload(), 1400);
+        } else if (res.status === 409) {
+          toast('You already have a request for this date.');
+          btn.disabled = false; btn.textContent = 'Submit Request';
+        } else {
+          const msg = data.detail?.[0]?.msg || data.detail || 'Error submitting request.';
+          toast(msg);
+          btn.disabled = false; btn.textContent = 'Submit Request';
+        }
+      } catch {
+        toast('Network error. Please try again.');
+        btn.disabled = false; btn.textContent = 'Submit Request';
+      }
+    }
+
+    async function doLogout() {
+      await fetch('/api/v1/staff/logout', { method: 'POST' });
+      window.location.href = '/staff/login';
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2800);
+    }
+  </script>
+</body>
+</html>
