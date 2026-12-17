@@ -23,17 +23,19 @@ def _session_name_for(dt: datetime) -> str:
 
 async def _ensure_session(force: bool = False) -> None:
     """
-    Create today's session if none is active.
-    With force=True (used at 6am daily), always replace regardless of whether
-    one exists — the old session's 24hr TTL may still have time left but it
-    belongs to the previous day.
+    Create today's session if none is active OR if the active session is from
+    a previous day. With force=True (used at 6am daily), always replace.
     """
     redis = Redis(connection_pool=get_redis_pool())
     try:
         if not force:
             active = await get_active_session(redis)
             if active:
-                return
+                # Skip only if the active session is actually for today
+                today_name = _session_name_for(datetime.now(WAT))
+                if active.get("name") == today_name:
+                    return
+                # Stale session from a previous day — fall through to create today's
         name = _session_name_for(datetime.now(WAT))
         await create_session(redis, name, AUTO_LOCATION_ID, AUTO_CREATED_BY)
         logger.info("auto_session_created", name=name, forced=force)
