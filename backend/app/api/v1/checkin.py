@@ -414,11 +414,16 @@ async def face_check_in(
         attendance = recent_result.scalar_one_or_none()
 
     if not attendance:
+        WAT = timezone(timedelta(hours=1))
+        now_wat = now.astimezone(WAT)
+        _late_thresholds = {"morning": (8, 15), "afternoon": (15, 15), "night": (22, 15)}
+        _th = _late_thresholds.get(shift or "morning")
+        _face_status = AttendanceStatus.LATE if (_th and (now_wat.hour, now_wat.minute) > _th) else AttendanceStatus.PRESENT
         attendance = Attendance(
             employee_id=employee.id,
             session_id=session_id,
             location_id=location_id,
-            status=AttendanceStatus.PRESENT,
+            status=_face_status,
             check_status=CheckStatus.CHECKED_IN,
             shift=shift,
             token_used="face-recognition",
@@ -574,11 +579,16 @@ async def id_card_check_in(
         attendance = recent_result.scalar_one_or_none()
 
     if not attendance:
+        WAT = timezone(timedelta(hours=1))
+        now_wat = now.astimezone(WAT)
+        _late_thresholds = {"morning": (8, 15), "afternoon": (15, 15), "night": (22, 15)}
+        _th = _late_thresholds.get(shift or "morning")
+        _id_status = AttendanceStatus.LATE if (_th and (now_wat.hour, now_wat.minute) > _th) else AttendanceStatus.PRESENT
         attendance = Attendance(
             employee_id=employee.id,
             session_id=session_id,
             location_id=location_id,
-            status=AttendanceStatus.PRESENT,
+            status=_id_status,
             check_status=CheckStatus.CHECKED_IN,
             shift=shift,
             token_used="id-card",
@@ -849,9 +859,19 @@ async def check_in_or_out(
 
         if not attendance:
             # ── 7a. No record → CHECK IN ──────────────────────────────────────
-            # For a 24-hour session covering multiple shifts, we default to PRESENT.
-            # Shift-based lateness can be added here in the future.
-            attendance_status = AttendanceStatus.PRESENT
+            # Determine lateness based on shift and WAT check-in time.
+            WAT = timezone(timedelta(hours=1))
+            now_wat = now.astimezone(WAT)
+            _late_thresholds = {
+                "morning":   (8, 15),   # 08:15 WAT
+                "afternoon": (15, 15),  # 15:15 WAT
+                "night":     (22, 15),  # 22:15 WAT
+            }
+            _th = _late_thresholds.get(shift or "morning")
+            if _th and (now_wat.hour, now_wat.minute) > _th:
+                attendance_status = AttendanceStatus.LATE
+            else:
+                attendance_status = AttendanceStatus.PRESENT
 
             attendance = Attendance(
                 employee_id=employee.id,

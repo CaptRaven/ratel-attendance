@@ -1,7 +1,7 @@
 """
 Overtime request flow.
-Staff submit overtime requests (past or same-day only).
-Admins approve or reject from the admin portal.
+Staff submit requests in advance (up to 7 days ahead or 7 days back).
+Admin approves BEFORE staff commences overtime.
 """
 from __future__ import annotations
 import uuid
@@ -69,11 +69,12 @@ class OvertimeSubmitRequest(BaseModel):
     @model_validator(mode="after")
     def validate_times_and_date(self):
         today = _today_wat()
-        cutoff = today - timedelta(days=7)
-        if self.date > today:
-            raise ValueError("Cannot submit overtime for a future date.")
-        if self.date < cutoff:
+        past_cutoff = today - timedelta(days=7)
+        future_cutoff = today + timedelta(days=7)
+        if self.date < past_cutoff:
             raise ValueError("Overtime requests cannot be submitted more than 7 days in the past.")
+        if self.date > future_cutoff:
+            raise ValueError("Overtime requests cannot be scheduled more than 7 days ahead.")
         if self.end_time <= self.start_time:
             raise ValueError("End time must be after start time.")
         return self

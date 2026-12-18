@@ -120,7 +120,7 @@
 
   <div class="page">
     <div class="page-title">Overtime Requests</div>
-    <div class="page-sub">Submit a request for overtime worked today or in the past 7 days. Admin will review and approve.</div>
+    <div class="page-sub">Submit a request <strong>before</strong> your overtime commences. Admin must approve first. You can request up to 7 days ahead or 7 days back.</div>
 
     <!-- Request form -->
     <div class="card">
@@ -188,16 +188,17 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // Set date constraints: today WAT as max, 7 days ago as min
+    // Set date constraints: 7 days ago min, 7 days ahead max
     (function() {
       const now = new Date();
       const watOffset = 60; // WAT = UTC+1
       const watNow = new Date(now.getTime() + (watOffset + now.getTimezoneOffset()) * 60000);
       const toISO = d => d.toISOString().slice(0, 10);
       const today = toISO(watNow);
+      const weekAhead = toISO(new Date(watNow.getTime() + 7 * 86400000));
       const weekAgo = toISO(new Date(watNow.getTime() - 7 * 86400000));
       const inp = document.getElementById('ot-date');
-      inp.max = today;
+      inp.max = weekAhead;
       inp.min = weekAgo;
       inp.value = today;
     })();
