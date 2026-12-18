@@ -9,11 +9,12 @@ import Careers from "@/pages/Careers";
 import Academy from "@/pages/Academy";
 import Media from "@/pages/Media";
 import Settings from "@/pages/Settings";
+import Overtime from "@/pages/Overtime";
 import { theme } from "@/lib/theme";
 import logo from "@/assets/rATEL-LOGO.png";
-import { BarChart3, LayoutGrid, LogOut, Users, FileText, Briefcase, GraduationCap, Newspaper, Settings as SettingsIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import { BarChart3, LayoutGrid, LogOut, Users, FileText, Briefcase, GraduationCap, Newspaper, Settings as SettingsIcon, ChevronLeft, ChevronRight, Timer } from "lucide-react";
 
-type Page = "dashboard" | "analytics" | "staff" | "reports" | "careers" | "academy" | "media" | "settings";
+type Page = "dashboard" | "analytics" | "staff" | "reports" | "careers" | "academy" | "media" | "settings" | "overtime";
 
 
 export default function App() {
@@ -107,6 +108,7 @@ export default function App() {
             { id: "analytics", icon: BarChart3, label: "Analytics" },
             { id: "staff", icon: Users, label: "Staff" },
             { id: "reports", icon: FileText, label: "Reports" },
+            { id: "overtime", icon: Timer, label: "Overtime" },
             { id: "careers", icon: Briefcase, label: "Job Openings" },
             { id: "academy", icon: GraduationCap, label: "Academy" },
             { id: "media", icon: Newspaper, label: "Media & News" },
@@ -180,6 +182,7 @@ export default function App() {
         {page === "academy" && <Academy />}
         {page === "media" && <Media />}
         {page === "settings" && <Settings />}
+        {page === "overtime" && <Overtime />}
       </div>
     </div>
   );
