@@ -38,7 +38,7 @@ export default function Overtime() {
     setLoading(true);
     setError("");
     try {
-      const res = await api.get("/api/v1/admin/overtime", {
+      const res = await api.get("/admin/overtime", {
         params: filter !== "all" ? { status: filter } : {},
       });
       setRequests(res.data);
@@ -54,7 +54,7 @@ export default function Overtime() {
   const approve = async (id: string) => {
     setActionLoading(id);
     try {
-      await api.post(`/api/v1/admin/overtime/approve/${id}`);
+      await api.post(`/admin/overtime/approve/${id}`);
       await fetchRequests();
     } catch {
       setError("Failed to approve request.");
@@ -67,7 +67,7 @@ export default function Overtime() {
     if (!rejectReason.trim()) return;
     setActionLoading(id);
     try {
-      await api.post(`/api/v1/admin/overtime/reject/${id}`, {
+      await api.post(`/admin/overtime/reject/${id}`, {
         rejection_reason: rejectReason.trim(),
       });
       setRejectId(null);
