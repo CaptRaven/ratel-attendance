@@ -1,7 +1,7 @@
 {
-  "name": "Ratel Attendance Kiosk",
-  "short_name": "Ratel Kiosk",
-  "description": "Attendance Kiosk for Ratel Plus",
+  "name": "Ratel 360 Kiosk",
+  "short_name": "Ratel 360",
+  "description": "Staff attendance kiosk for Ratel Plus",
   "start_url": "/kiosk",
   "display": "standalone",
   "background_color": "#f7fbff",

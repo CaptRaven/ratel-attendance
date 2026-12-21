@@ -130,7 +130,7 @@ export default function Login() {
             fontWeight: "700",
             margin: "0 0 6px 0",
             letterSpacing: "-0.5px",
-          }}>Ratel Attendance</h1>
+          }}>Ratel 360</h1>
           <p style={{ color: theme.textMuted, fontSize: "14px", margin: 0 }}>
             Admin Portal
           </p>

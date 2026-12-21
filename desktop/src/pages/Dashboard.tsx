@@ -411,7 +411,7 @@ export default function Dashboard() {
               fontWeight: "700",
               margin: 0,
               letterSpacing: "-0.3px",
-            }}>Ratel Attendance</h1>
+            }}>Ratel 360</h1>
             <p style={{
               color: theme.textMuted,
               fontSize: "13px",
