@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Ratel Attendance",
+  "productName": "Ratel 360",
   "version": "0.1.0",
   "identifier": "com.ratel.attendance",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Ratel Attendance",
+        "title": "Ratel 360",
         "width": 1280,
         "height": 800,
         "minWidth": 1024,
