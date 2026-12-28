@@ -9,9 +9,29 @@ from app.database import get_db
 from app.models.attendance import Attendance, CheckStatus
 from app.models.user import User
 from app.api.deps import require_admin
+from app.core.business_day import WAT
 from app.core.logging import logger
 
 router = APIRouter(prefix="/reports", tags=["Reports"])
+
+
+def _wat_date_expr(column):
+    """
+    WAT calendar date of a timestamptz column, for day filtering.
+
+    Timestamps are stored in UTC; WAT is UTC+1. Filtering on the raw UTC date
+    puts a 00:30 WAT check-in on the previous day, so convert first.
+    """
+    return func.date(func.timezone("Africa/Lagos", column))
+
+
+def _fmt_wat(dt: datetime | None) -> str:
+    """Render a stored timestamp in WAT, the timezone staff actually clock in."""
+    if dt is None:
+        return "—"
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(WAT).strftime("%Y-%m-%d %H:%M:%S")
 
 
 @router.get("/export")
@@ -27,8 +47,11 @@ async def export_attendance_csv(
     Export attendance as CSV.
     Columns: Name, Department, Check-in, Check-out, Hours Clocked
     Sorted by total hours clocked (highest to lowest).
+
+    Times are rendered in WAT. Pass the same value for date_from and date_to
+    to export a single day.
     """
-    from sqlalchemy import or_
+    from sqlalchemy import or_, String
 
     # Build query
     query = select(Attendance).join(User, Attendance.employee_id == User.id)
@@ -46,12 +69,12 @@ async def export_attendance_csv(
 
     if date_from:
         query = query.where(
-            func.date(Attendance.checked_in_at) >= date_from
+            _wat_date_expr(Attendance.checked_in_at) >= date_from
         )
 
     if date_to:
         query = query.where(
-            func.date(Attendance.checked_in_at) <= date_to
+            _wat_date_expr(Attendance.checked_in_at) <= date_to
         )
 
     result = await db.execute(query)
@@ -68,7 +91,7 @@ async def export_attendance_csv(
             employee_data[emp_id] = {
                 "name": emp.full_name,
                 "employee_id": emp.employee_id,
-                "department": getattr(emp, "department", "—"),
+                "department": emp.department.name if emp.department else "—",
                 "total_hours": 0.0,
                 "sessions": [],
             }
@@ -78,10 +101,8 @@ async def export_attendance_csv(
             "session_id": r.session_id,
             "status": r.status.value,
             "check_status": r.check_status.value,
-            "checked_in_at": r.checked_in_at.strftime("%Y-%m-%d %H:%M:%S")
-            if r.checked_in_at else "—",
-            "checked_out_at": r.checked_out_at.strftime("%Y-%m-%d %H:%M:%S")
-            if r.checked_out_at else "—",
+            "checked_in_at": _fmt_wat(r.checked_in_at),
+            "checked_out_at": _fmt_wat(r.checked_out_at),
             "hours": r.hours_clocked or 0.0,
             "work_report": r.work_report or "—",
         })
@@ -105,8 +126,8 @@ async def export_attendance_csv(
         "Session ID",
         "Status",
         "Check Status",
-        "Check-in Time",
-        "Check-out Time",
+        "Check-in Time (WAT)",
+        "Check-out Time (WAT)",
         "Hours Clocked",
         "Work Report",
         "Total Hours",
@@ -171,12 +192,12 @@ async def get_attendance_summary(
 
     if date_from:
         query = query.where(
-            func.date(Attendance.checked_in_at) >= date_from
+            _wat_date_expr(Attendance.checked_in_at) >= date_from
         )
 
     if date_to:
         query = query.where(
-            func.date(Attendance.checked_in_at) <= date_to
+            _wat_date_expr(Attendance.checked_in_at) <= date_to
         )
 
     result = await db.execute(query)
